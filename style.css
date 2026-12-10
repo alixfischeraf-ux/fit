@@ -133,3 +133,8 @@ code.clip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;o
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* iOS-Schalter */
+.switch{appearance:none;-webkit-appearance:none;flex:none!important;width:51px;height:31px;min-height:31px!important;border-radius:999px;background:var(--fill)!important;position:relative;cursor:pointer;transition:background .2s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.switch:checked{background:var(--kcal)!important}.switch:checked::after{transform:translateX(20px)}

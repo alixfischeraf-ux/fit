@@ -86,7 +86,8 @@ function startApp(cfg) {
   $('#m-key').textContent = cfg.key;
   const cached = readJSON(CACHE);
   if (cached) { state = cached; renderAll(); }
-  load();
+  $('#m-auto').checked = readJSON(AUTO) !== false;
+  load().then(() => maybeAutoSync());
 }
 
 /* ---------- Daten laden ---------- */
@@ -111,8 +112,34 @@ async function load() {
     toast(navigator.onLine ? 'Laden fehlgeschlagen' : 'Offline – zeige gespeicherte Daten');
   } finally { $('#refresh').classList.remove('spin'); }
 }
-$('#refresh').onclick = load;
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && user) load(); });
+/* ---------- Automatisch aktualisieren: Kurzbefehl beim Öffnen starten ---------- */
+const AUTO = 'fit-auto', LAST_RUN = 'fit-last-run', STALE = 30 * 60 * 1000;
+const SHORTCUT_URL = 'shortcuts://x-callback-url/run-shortcut?name=' + encodeURIComponent('Fit senden');
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+function lastUpdate() {
+  const t = state.days.map(d => d.updated ? Date.parse(d.updated) : 0);
+  return t.length ? Math.max(...t) : 0;
+}
+function runShortcut() {
+  writeJSON(LAST_RUN, Date.now());
+  toast('Hole neue Daten aus Health …');
+  location.href = SHORTCUT_URL;
+}
+function maybeAutoSync() {
+  if (!isIOS || readJSON(AUTO) === false) return;
+  const now = Date.now(), lastRun = readJSON(LAST_RUN) || 0;
+  if (now - lastUpdate() < STALE || now - lastRun < STALE) return; // Daten frisch oder gerade erst versucht
+  runShortcut();
+}
+// Tippen auf ↻: auf dem iPhone neue Health-Daten holen, sonst nur neu laden
+$('#refresh').onclick = () => (isIOS ? runShortcut() : load());
+// Zurück in der App (z. B. nach dem Kurzbefehl): neu laden, kurz darauf noch einmal
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !user) return;
+  const justRan = Date.now() - (readJSON(LAST_RUN) || 0) < 2 * 60 * 1000;
+  load().then(() => { if (justRan) setTimeout(load, 2500); else maybeAutoSync(); });
+});
+$('#m-auto').onchange = e => { writeJSON(AUTO, e.target.checked); toast(e.target.checked ? 'Automatisch aktualisieren an' : 'Automatisch aktualisieren aus'); };
 
 /* ---------- Tabs ---------- */
 $('#tabbar').onclick = e => {
