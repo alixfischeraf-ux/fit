@@ -64,6 +64,12 @@ drop policy if exists own_plans on plans;
 create policy own_plans on plans for all
   using (owner = auth.uid()) with check (owner = auth.uid());
 
+-- Nur angemeldete Nutzer dürfen über die API auf die Tabellen zugreifen
+-- (die Policies oben beschränken das zusätzlich auf die eigenen Zeilen)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on days, workouts, plans to authenticated;
+revoke all on days, workouts, plans, ingest_tokens from anon;
+
 -- 3) Hilfsfunktion: Zahlen aus dem Kurzbefehl lesen --------------------
 -- versteht "8.432", "8432", "7,2", "7.2", "520 kcal"
 create or replace function to_num(t text) returns numeric
