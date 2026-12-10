@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fit</title>
+<meta name="description" content="Persönliches Fitness-Dashboard für Amazfit- und Apple-Health-Daten.">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Fit">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Ersteinrichtung: Supabase verbinden -->
+<section id="v-setup" class="screen center" hidden>
+  <div class="hero-icon"><img src="icon.svg" alt="" width="72" height="72"></div>
+  <h1 class="title">Willkommen bei Fit</h1>
+  <p class="sub">Verbinde einmalig deine Supabase-Datenbank. Beides findest du in Supabase unter <b>Project Settings → API</b>.</p>
+  <form id="f-setup" class="group">
+    <label class="cell"><span>Project URL</span><input id="s-url" type="url" placeholder="https://xyz.supabase.co" required autocomplete="off" autocapitalize="off"></label>
+    <label class="cell"><span>Anon Key</span><input id="s-key" placeholder="eyJhbGciOi…" required autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  </form>
+  <button class="btn" form="f-setup">Weiter</button>
+</section>
+
+<!-- Anmelden -->
+<section id="v-login" class="screen center" hidden>
+  <div class="hero-icon"><img src="icon.svg" alt="" width="72" height="72"></div>
+  <h1 class="title">Anmelden</h1>
+  <p class="sub">Mit dem Benutzer, den du in Supabase angelegt hast.</p>
+  <form id="f-login" class="group">
+    <label class="cell"><span>E-Mail</span><input id="l-mail" type="email" required autocomplete="username"></label>
+    <label class="cell"><span>Passwort</span><input id="l-pw" type="password" required autocomplete="current-password"></label>
+  </form>
+  <button class="btn" form="f-login" id="l-btn">Anmelden</button>
+  <p class="err" id="l-err"></p>
+  <button class="link" id="l-reset">Andere Datenbank verbinden</button>
+</section>
+
+<!-- App -->
+<main id="v-app" hidden>
+
+  <section class="tab" id="t-heute">
+    <header class="lt"><div><p class="eyebrow" id="h-date"></p><h1>Heute</h1></div>
+      <button class="round" id="refresh" aria-label="Aktualisieren"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg></button></header>
+    <div class="metrics" id="metrics"></div>
+    <h2 class="sh">Erholung</h2>
+    <div class="group"><div class="cell readiness" id="ready"></div></div>
+    <h2 class="sh">Letzte Workouts</h2>
+    <div class="group" id="h-workouts"></div>
+    <p class="foot" id="synced"></p>
+  </section>
+
+  <section class="tab" id="t-verlauf" hidden>
+    <header class="lt"><div><h1>Verlauf</h1></div></header>
+    <div class="seg" id="range"><button data-r="7">Woche</button><button data-r="30" aria-pressed="true">Monat</button><button data-r="90">3 Monate</button></div>
+    <div class="chips" id="mpick"></div>
+    <div class="group chartbox"><div class="chart-head"><p id="c-label"></p><b id="c-avg"></b></div><div class="fig"><svg id="chart"></svg></div></div>
+    <div class="group" id="c-stats"></div>
+    <h2 class="sh">Tage</h2>
+    <div class="group" id="daylist"></div>
+  </section>
+
+  <section class="tab" id="t-training" hidden>
+    <header class="lt"><div><h1>Training</h1></div>
+      <button class="round tint" id="add-w" aria-label="Workout hinzufügen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
+    <div class="summary" id="w-sum"></div>
+    <div id="w-list"></div>
+  </section>
+
+  <section class="tab" id="t-plan" hidden>
+    <header class="lt"><div><h1>Plan</h1></div></header>
+    <p class="hint">Erstellt einen Wochenplan nach festen Trainingsregeln und berücksichtigt deinen Schlaf und Ruhepuls.</p>
+    <form id="f-plan" class="group">
+      <label class="cell"><span>Ziel</span><select id="p-goal"><option>Muskelaufbau</option><option>Kraft</option><option>Fett verlieren</option><option>Allgemeine Fitness</option></select></label>
+      <label class="cell"><span>Tage pro Woche</span><select id="p-days"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <label class="cell"><span>Minuten pro Einheit</span><select id="p-min"><option>45</option><option selected>60</option><option>75</option><option>90</option></select></label>
+      <label class="cell"><span>Erfahrung</span><select id="p-lvl"><option>Anfänger</option><option selected>Fortgeschritten</option><option>Erfahren</option></select></label>
+    </form>
+    <button class="btn" form="f-plan">Plan erstellen</button>
+    <div id="p-out"></div>
+    <h2 class="sh" id="p-saved-h" hidden>Gespeicherte Pläne</h2>
+    <div class="group" id="p-saved"></div>
+  </section>
+
+  <section class="tab" id="t-mehr" hidden>
+    <header class="lt"><div><h1>Einstellungen</h1></div></header>
+    <h2 class="sh">Konto</h2>
+    <div class="group">
+      <div class="cell"><span>Angemeldet als</span><span class="val" id="m-mail"></span></div>
+      <button class="cell action" id="logout">Abmelden</button>
+    </div>
+    <h2 class="sh">Kurzbefehl</h2>
+    <div class="group">
+      <div class="cell col"><span>Adresse für „Inhalt von URL abrufen“</span><code id="m-endpoint"></code><button class="mini" data-copy="m-endpoint">Kopieren</button></div>
+      <div class="cell col"><span>Anon Key (Header <code>apikey</code>)</span><code id="m-key" class="clip"></code><button class="mini" data-copy="m-key">Kopieren</button></div>
+    </div>
+    <p class="foot">Die komplette Anleitung steht in der README im Projekt.</p>
+    <h2 class="sh">Datenbank</h2>
+    <div class="group">
+      <div class="cell"><span>Projekt</span><span class="val" id="m-url"></span></div>
+      <button class="cell action danger" id="disconnect">Verbindung trennen</button>
+    </div>
+    <p class="foot">Fit · Version 1.0</p>
+  </section>
+
+  <nav class="tabbar" id="tabbar">
+    <button data-t="heute" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Heute</button>
+    <button data-t="verlauf"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Verlauf</button>
+    <button data-t="training"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Training</button>
+    <button data-t="plan"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</button>
+    <button data-t="mehr"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Mehr</button>
+  </nav>
+</main>
+
+<!-- Bottom-Sheet für Workouts -->
+<div class="sheet-bg" id="sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+    <div class="sheet-bar"><button class="link" id="sh-cancel">Abbrechen</button><b id="sh-title">Workout</b><button class="link strong" id="sh-save">Sichern</button></div>
+    <div class="sheet-body" id="sh-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
