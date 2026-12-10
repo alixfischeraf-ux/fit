@@ -36,6 +36,11 @@ const COL = { steps: 'steps', sleep: 'sleep', hr_rest: 'hrRest', hr_avg: 'hrAvg'
 
 /* ---------- Zustand ---------- */
 const CFG = 'fit-config', CACHE = 'fit-cache';
+// Deine Supabase-Verbindung. Der anon key ist öffentlich gedacht – geschützt wird über Login + Row Level Security.
+const DEFAULT_CFG = {
+  url: 'https://ysjsblyrrpvrphucpmjd.supabase.co',
+  key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzanNibHlycnB2cnBodWNwbWpkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTYxODMsImV4cCI6MjExMjQ3MjE4M30.MicSM1fw2Bxtf_khwCdMjVlIf-nzVOj12SIvt9LoLx0',
+};
 let sb = null, user = null;
 let state = { days: [], workouts: [], plans: [], synced: null };
 let tab = 'heute', range = 30, metric = 'steps', draft = null, shownPlan = null;
@@ -47,7 +52,7 @@ function show(view) { for (const v of ['setup', 'login', 'app']) $('#v-' + v).hi
 
 /* ---------- Start ---------- */
 async function boot() {
-  const cfg = readJSON(CFG);
+  const cfg = readJSON(CFG) || DEFAULT_CFG;
   if (!cfg) { show('setup'); return; }
   sb = createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true } });
   const { data } = await sb.auth.getSession();
@@ -68,7 +73,7 @@ $('#f-login').onsubmit = async e => {
   const { data, error } = await sb.auth.signInWithPassword({ email: $('#l-mail').value.trim(), password: $('#l-pw').value });
   $('#l-btn').disabled = false;
   if (error) { $('#l-err').textContent = error.message === 'Invalid login credentials' ? 'E-Mail oder Passwort stimmt nicht.' : error.message; return; }
-  user = data.user; startApp(readJSON(CFG));
+  user = data.user; startApp(readJSON(CFG) || DEFAULT_CFG);
 };
 $('#l-reset').onclick = () => { localStorage.removeItem(CFG); show('setup'); };
 
